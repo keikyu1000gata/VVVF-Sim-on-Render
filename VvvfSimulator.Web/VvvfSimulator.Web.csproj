@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<RootNamespace>VvvfSimulator</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="NAudio.Core" Version="2.2.1" />
+		<PackageReference Include="YamlDotNet" Version="16.3.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="../VvvfSimulator/Vvvf/**/*.cs" />
+		<Compile Include="../VvvfSimulator/Data/Util.cs" />
+		<Compile Include="../VvvfSimulator/Data/BaseFrequency/Analyze.cs" />
+		<Compile Include="../VvvfSimulator/Data/BaseFrequency/Manager.cs" />
+		<Compile Include="../VvvfSimulator/Data/BaseFrequency/Struct.cs" />
+		<Compile Include="../VvvfSimulator/Data/BaseFrequency/StructCompiled.cs" />
+		<Compile Include="../VvvfSimulator/Data/TrainAudio/*.cs" />
+		<Compile Include="../VvvfSimulator/Data/Vvvf/*.cs" />
+		<Compile Include="../VvvfSimulator/Generation/GenerateBasic.cs" />
+		<Compile Include="../VvvfSimulator/Generation/Audio/TrainSound/AudioResourceManager.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="../VvvfSimulator/Generation/Audio/TrainSound/Filter.wav">
+			<LogicalName>VvvfSimulator.Generation.Audio.TrainSound.Filter.wav</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="../VvvfSimulator/Vvvf/SwitchAngle/*.bin">
+			<LogicalName>VvvfSimulator.Vvvf.SwitchAngle.%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+</Project>
