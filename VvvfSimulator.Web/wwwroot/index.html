@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VVVF Simulator on Web</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --accent2: #0284c7; --border: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 0 0 6px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    select, textarea, input[type="file"] { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px; font-size: 0.92rem; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 180px; resize: vertical; }
+    button { background: var(--accent2); color: #fff; border: none; border-radius: 6px; padding: 11px 18px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #334155; font-size: 0.82rem; padding: 6px 12px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .status { font-size: 0.9rem; color: var(--accent); }
+    .error { color: #f87171; font-size: 0.9rem; margin-top: 10px; white-space: pre-wrap; }
+    .player-wrap { margin-top: 16px; display: none; padding-top: 14px; border-top: 1px solid var(--border); }
+    audio { width: 100%; margin-bottom: 10px; }
+    a.dl { display: inline-block; color: var(--accent); font-size: 0.9rem; text-decoration: none; }
+    a.dl:hover { text-decoration: underline; }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); user-select: none; }
+    .yaml-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; flex-wrap: wrap; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚆 VVVF Simulator on Web</h1>
+    <div class="sub">設定からVVVFインバータ音声（.wav）を生成・試聴できます</div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="mode">音声モード</label>
+          <select id="mode">
+            <option value="train">電車走行音 (TrainSound / フィルタ適用)</option>
+            <option value="vvvf_line">VVVF単体音：線間電圧 (Line)</option>
+            <option value="vvvf_phase_current">VVVF単体音：相電流近似 (PhaseCurrent)</option>
+          </select>
+        </div>
+        <div>
+          <label for="sampling">内部計算レート（出力は44100Hz）</label>
+          <select id="sampling">
+            <option value="48000">48,000 Hz（高速）</option>
+            <option value="96000" selected>96,000 Hz（標準）</option>
+            <option value="192000">192,000 Hz（高精細・重め）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="genBtn">▶ 音声を生成して再生</button>
+        <span id="status" class="status"></span>
+      </div>
+      <div id="error" class="error"></div>
+
+      <div id="playerWrap" class="player-wrap">
+        <audio id="audio" controls></audio>
+        <a id="downloadLink" class="dl" download="vvvf.wav">⬇ WAVファイルをダウンロード</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>⚙ 詳細設定（YAMLの編集 / .yaml ファイルの読み込み）</summary>
+        <p class="sub" style="margin: 8px 0 0;">本家 VVVF-Simulator の YAML ファイルを読み込むか、下のテキストを直接編集して「音声を生成して再生」を押してください。</p>
+
+        <div class="yaml-header">
+          <label style="margin:0;">VVVF設定 (Vvvf YAML)</label>
+          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'vvvfYaml')" />
+        </div>
+        <textarea id="vvvfYaml" placeholder="読み込み中..."></textarea>
+
+        <div class="yaml-header">
+          <label style="margin:0;">走行パターン (BaseFrequency YAML / 最大120秒)</label>
+          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'baseFreqYaml')" />
+        </div>
+        <textarea id="baseFreqYaml" placeholder="読み込み中..."></textarea>
+
+        <div class="yaml-header">
+          <label style="margin:0;">車両音声設定 (TrainAudio YAML / 空欄で標準設定)</label>
+          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'trainYaml')" />
+        </div>
+        <textarea id="trainYaml" style="min-height:90px;" placeholder="空欄のままにすると内蔵の標準モーター・車両フィルタ設定を使用します"></textarea>
+
+        <div style="margin-top: 12px;">
+          <button type="button" class="btn-secondary" onclick="resetDefaults()">初期サンプルに戻す</button>
+        </div>
+      </details>
+    </div>
+
+    <footer>
+      Based on <a href="https://github.com/VvvfGeeks/VVVF-Simulator" target="_blank" rel="noopener noreferrer">VvvfGeeks/VVVF-Simulator</a> (Non-commercial use only)
+    </footer>
+  </div>
+
+  <script>
+    let currentBlobUrl = null;
+    let defaultVvvf = "";
+    let defaultBaseFreq = "";
+
+    async function loadDefaults() {
+      try {
+        const res = await fetch("/api/defaults");
+        if (!res.ok) return;
+        const data = await res.json();
+        defaultVvvf = data.vvvfYaml || "";
+        defaultBaseFreq = data.baseFreqYaml || "";
+        document.getElementById("vvvfYaml").value = defaultVvvf;
+        document.getElementById("baseFreqYaml").value = defaultBaseFreq;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetDefaults() {
+      document.getElementById("vvvfYaml").value = defaultVvvf;
+      document.getElementById("baseFreqYaml").value = defaultBaseFreq;
+      document.getElementById("trainYaml").value = "";
+    }
+
+    function loadFile(event, targetId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById(targetId).value = reader.result; };
+      reader.readAsText(file, "utf-8");
+    }
+
+    document.getElementById("genBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("genBtn");
+      const status = document.getElementById("status");
+      const errEl = document.getElementById("error");
+      const playerWrap = document.getElementById("playerWrap");
+      const audio = document.getElementById("audio");
+      const dl = document.getElementById("downloadLink");
+
+      btn.disabled = true;
+      errEl.textContent = "";
+      status.textContent = "音声を計算中です（数秒〜十数秒かかります）...";
+
+      try {
+        const mode = document.getElementById("mode").value;
+        const payload = {
+          mode,
+          samplingFrequency: parseInt(document.getElementById("sampling").value, 10),
+          vvvfYaml: document.getElementById("vvvfYaml").value,
+          baseFreqYaml: document.getElementById("baseFreqYaml").value,
+          trainYaml: document.getElementById("trainYaml").value
+        };
+
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          let msg = `エラー (${res.status})`;
+          try { const j = await res.json(); if (j.error) msg = j.error; } catch {}
+          throw new Error(msg);
+        }
+
+        const blob = await res.blob();
+        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = URL.createObjectURL(blob);
+
+        audio.src = currentBlobUrl;
+        dl.href = currentBlobUrl;
+        dl.download = `vvvf_${mode}.wav`;
+        playerWrap.style.display = "block";
+        status.textContent = "生成完了！";
+        audio.play().catch(() => {});
+      } catch (e) {
+        status.textContent = "";
+        errEl.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadDefaults();
+  </script>
+</body>
+</html>
