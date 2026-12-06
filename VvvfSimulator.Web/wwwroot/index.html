@@ -3,193 +3,492 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VVVF Simulator on Web</title>
+  <title>VVVF Simulator on Render</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --accent2: #0284c7; --border: #334155; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
-    .container { max-width: 860px; margin: 0 auto; }
-    h1 { font-size: 1.5rem; margin: 0 0 6px; color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    select, textarea, input[type="file"] { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px; font-size: 0.92rem; }
-    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 180px; resize: vertical; }
-    button { background: var(--accent2); color: #fff; border: none; border-radius: 6px; padding: 11px 18px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: opacity .15s; }
-    button:hover { opacity: 0.9; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-secondary { background: #334155; font-size: 0.82rem; padding: 6px 12px; }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .status { font-size: 0.9rem; color: var(--accent); }
-    .error { color: #f87171; font-size: 0.9rem; margin-top: 10px; white-space: pre-wrap; }
-    .player-wrap { margin-top: 16px; display: none; padding-top: 14px; border-top: 1px solid var(--border); }
-    audio { width: 100%; margin-bottom: 10px; }
-    a.dl { display: inline-block; color: var(--accent); font-size: 0.9rem; text-decoration: none; }
-    a.dl:hover { text-decoration: underline; }
-    details summary { cursor: pointer; font-weight: 600; color: var(--accent); user-select: none; }
-    .yaml-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; flex-wrap: wrap; }
-    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
-    footer a { color: var(--accent); }
+    :root { --bg:#0b1120; --panel:#111827; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --cyan:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .wrap { max-width:1040px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+    h1 { margin:0; font-size:1.35rem; color:var(--cyan); letter-spacing:.02em; }
+    .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+    .tab-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; }
+    .tab-btn.active { background:#0284c7; color:#fff; border-color:var(--cyan); }
+    .tab-pane { display:none; }
+    .tab-pane.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
+    .controls-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    button { background:#0284c7; color:#fff; border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:.92rem; }
+    button:hover { filter:brightness(1.1); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-stop { background:#dc2626; }
+    .btn-sub { background:#334155; font-size:.85rem; padding:8px 12px; }
+    select, input[type="file"], textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:.88rem; }
+    label.inline { display:flex; align-items:center; gap:6px; font-size:.85rem; color:var(--muted); cursor:pointer; }
+    .cab-grid { display:grid; grid-template-columns:240px 1fr; gap:14px; }
+    @media (max-width:760px) { .cab-grid { grid-template-columns:1fr; } }
+    .mascon { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:6px; }
+    .mascon-title { font-size:.82rem; color:var(--muted); text-align:center; font-weight:700; margin-bottom:2px; }
+    .notch-btn { padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:#0f172a; color:var(--muted); font-weight:800; font-family:ui-monospace,monospace; font-size:.95rem; display:flex; justify-content:space-between; align-items:center; }
+    .notch-btn.brake.active { background:#991b1b; color:#fff; border-color:var(--red); box-shadow:0 0 10px rgba(239,68,68,.4); }
+    .notch-btn.eb.active { background:#dc2626; color:#fff; border-color:#fca5a5; box-shadow:0 0 12px rgba(239,68,68,.7); }
+    .notch-btn.neutral.active { background:#334155; color:#fff; border-color:#94a3b8; }
+    .notch-btn.power.active { background:#065f46; color:#fff; border-color:var(--green); box-shadow:0 0 10px rgba(34,197,94,.4); }
+    .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-bottom:12px; }
+    .meter { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+    .meter-label { font-size:.75rem; color:var(--muted); font-weight:600; }
+    .meter-val { font-family:ui-monospace,monospace; font-size:1.55rem; font-weight:800; color:var(--cyan); margin-top:2px; }
+    .meter-unit { font-size:.78rem; color:var(--muted); margin-left:3px; }
+    .lamps { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center; }
+    .lamp { padding:4px 10px; border-radius:999px; font-size:.78rem; font-weight:700; background:#0f172a; color:#475569; border:1px solid var(--border); }
+    .lamp.on-green { background:#064e3b; color:#4ade80; border-color:#22c55e; }
+    .lamp.on-red { background:#7f1d1d; color:#fca5a5; border-color:#ef4444; }
+    .lamp.on-amber { background:#78350f; color:#fcd34d; border-color:#f59e0b; }
+    .lamp.on-cyan { background:#0c4a6e; color:#7dd3fc; border-color:#38bdf8; }
+    .scopes { display:grid; gap:10px; }
+    .scope-box { background:#020617; border:1px solid var(--border); border-radius:10px; padding:8px; }
+    .scope-title { font-size:.75rem; color:var(--muted); margin-bottom:4px; display:flex; justify-content:space-between; }
+    canvas { width:100%; height:110px; display:block; }
+    .bar-bg { width:100%; height:8px; background:#0f172a; border-radius:99px; overflow:hidden; margin-top:6px; border:1px solid var(--border); }
+    .bar-fill { height:100%; width:0%; background:linear-gradient(90deg,#22c55e,#38bdf8,#f59e0b); transition:width .06s linear; }
+    textarea { width:100%; min-height:170px; font-family:ui-monospace,monospace; font-size:.8rem; resize:vertical; }
+    .hint { font-size:.8rem; color:var(--muted); margin-top:6px; }
+    footer { text-align:center; color:var(--muted); font-size:.8rem; margin-top:16px; }
+    footer a { color:var(--cyan); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>🚆 VVVF Simulator on Web</h1>
-    <div class="sub">設定からVVVFインバータ音声（.wav）を生成・試聴できます</div>
+<div class="wrap">
+  <header>
+    <h1>🚆 VVVF Simulator on Render</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('cab', this)">🕹 リアルタイム運転台</button>
+      <button class="tab-btn" onclick="switchTab('batch', this)">💾 WAV一括書き出し</button>
+      <button class="tab-btn" onclick="switchTab('yaml', this)">⚙ YAML設定</button>
+    </div>
+  </header>
 
+  <!-- リアルタイム運転台 -->
+  <div id="tab-cab" class="tab-pane active">
     <div class="card">
-      <div class="row">
-        <div>
-          <label for="mode">音声モード</label>
-          <select id="mode">
-            <option value="train">電車走行音 (TrainSound / フィルタ適用)</option>
-            <option value="vvvf_line">VVVF単体音：線間電圧 (Line)</option>
-            <option value="vvvf_phase_current">VVVF単体音：相電流近似 (PhaseCurrent)</option>
-          </select>
-        </div>
-        <div>
-          <label for="sampling">内部計算レート（出力は44100Hz）</label>
-          <select id="sampling">
-            <option value="48000">48,000 Hz（高速）</option>
-            <option value="96000" selected>96,000 Hz（標準）</option>
-            <option value="192000">192,000 Hz（高精細・重め）</option>
-          </select>
-        </div>
+      <div class="controls-bar">
+        <button id="rtStartBtn" onclick="startRealtime()">▶ 運転開始（音ON）</button>
+        <button id="rtStopBtn" class="btn-stop" onclick="stopRealtime()" disabled>⏹ 停止</button>
+        <button class="btn-sub" onclick="sendReset()">↺ 停車リセット</button>
+        <select id="rtMode" onchange="sendModeUpdate()">
+          <option value="train">電車走行音 (TrainSound)</option>
+          <option value="vvvf_line">VVVF単体：線間電圧</option>
+          <option value="vvvf_phase_current">VVVF単体：相電流近似</option>
+        </select>
+        <label class="inline"><input type="checkbox" id="rtFilter" checked onchange="sendModeUpdate()" /> 音響フィルタ(FFT)</label>
+        <label class="inline">加速度 <input type="range" id="accelScale" min="0.4" max="2.0" step="0.1" value="1.0" oninput="onAccelChange()" /><span id="accelVal">1.0x</span></label>
+        <label class="inline">音量 <input type="range" id="volRange" min="0" max="1.5" step="0.05" value="0.8" oninput="onVolumeChange()" /></label>
       </div>
-
-      <div class="actions">
-        <button id="genBtn">▶ 音声を生成して再生</button>
-        <span id="status" class="status"></span>
-      </div>
-      <div id="error" class="error"></div>
-
-      <div id="playerWrap" class="player-wrap">
-        <audio id="audio" controls></audio>
-        <a id="downloadLink" class="dl" download="vvvf.wav">⬇ WAVファイルをダウンロード</a>
-      </div>
+      <div id="rtStatus" class="hint">「運転開始（音ON）」を押すと接続します。キーボード操作: W/↑(力行), S/↓(ブレーキ), Space(惰行N), E(非常EB)</div>
     </div>
 
-    <div class="card">
-      <details>
-        <summary>⚙ 詳細設定（YAMLの編集 / .yaml ファイルの読み込み）</summary>
-        <p class="sub" style="margin: 8px 0 0;">本家 VVVF-Simulator の YAML ファイルを読み込むか、下のテキストを直接編集して「音声を生成して再生」を押してください。</p>
+    <div class="cab-grid">
+      <div class="mascon">
+        <div class="mascon-title">MASTER CONTROLLER</div>
+        <button class="notch-btn eb" data-notch="-5" onclick="setNotch(-5)"><span>EB</span><small>非常</small></button>
+        <button class="notch-btn brake" data-notch="-4" onclick="setNotch(-4)"><span>B4</span><small>強制動</small></button>
+        <button class="notch-btn brake" data-notch="-3" onclick="setNotch(-3)"><span>B3</span><small>制動</small></button>
+        <button class="notch-btn brake" data-notch="-2" onclick="setNotch(-2)"><span>B2</span><small>制動</small></button>
+        <button class="notch-btn brake" data-notch="-1" onclick="setNotch(-1)"><span>B1</span><small>弱制動</small></button>
+        <button class="notch-btn neutral active" data-notch="0" onclick="setNotch(0)"><span>N</span><small>惰行</small></button>
+        <button class="notch-btn power" data-notch="1" onclick="setNotch(1)"><span>P1</span><small>起動</small></button>
+        <button class="notch-btn power" data-notch="2" onclick="setNotch(2)"><span>P2</span><small>加速</small></button>
+        <button class="notch-btn power" data-notch="3" onclick="setNotch(3)"><span>P3</span><small>加速</small></button>
+        <button class="notch-btn power" data-notch="4" onclick="setNotch(4)"><span>P4</span><small>全力行</small></button>
+      </div>
 
-        <div class="yaml-header">
-          <label style="margin:0;">VVVF設定 (Vvvf YAML)</label>
-          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'vvvfYaml')" />
+      <div>
+        <div class="lamps">
+          <span id="lampPower" class="lamp">力行 POWER</span>
+          <span id="lampCoast" class="lamp on-amber">惰行 COAST</span>
+          <span id="lampBrake" class="lamp">回生 BRAKE</span>
+          <span id="lampFree" class="lamp">FREE RUN</span>
+          <span id="lampPulse" class="lamp on-cyan">MODE: ---</span>
+          <span id="lampCpu" class="lamp">CPU: -- ms</span>
         </div>
-        <textarea id="vvvfYaml" placeholder="読み込み中..."></textarea>
 
-        <div class="yaml-header">
-          <label style="margin:0;">走行パターン (BaseFrequency YAML / 最大120秒)</label>
-          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'baseFreqYaml')" />
+        <div class="meters">
+          <div class="meter">
+            <div class="meter-label">概算速度 (換算)</div>
+            <div class="meter-val"><span id="mSpeed">0.0</span><span class="meter-unit">km/h</span></div>
+            <div class="bar-bg"><div id="speedBar" class="bar-fill"></div></div>
+          </div>
+          <div class="meter">
+            <div class="meter-label">モーター周波数</div>
+            <div class="meter-val"><span id="mBaseHz">0.0</span><span class="meter-unit">Hz</span></div>
+          </div>
+          <div class="meter">
+            <div class="meter-label">インバータ制御周波数</div>
+            <div class="meter-val"><span id="mCtrlHz">0.0</span><span class="meter-unit">Hz</span></div>
+          </div>
+          <div class="meter">
+            <div class="meter-label">変調率 / キャリア</div>
+            <div class="meter-val" style="font-size:1.25rem;"><span id="mMod">0</span><span class="meter-unit">%</span> / <span id="mCarrier">-</span><span class="meter-unit">Hz</span></div>
+          </div>
         </div>
-        <textarea id="baseFreqYaml" placeholder="読み込み中..."></textarea>
 
-        <div class="yaml-header">
-          <label style="margin:0;">車両音声設定 (TrainAudio YAML / 空欄で標準設定)</label>
-          <input type="file" accept=".yaml,.yml" style="width:auto;" onchange="loadFile(event, 'trainYaml')" />
+        <div class="scopes">
+          <div class="scope-box">
+            <div class="scope-title"><span>⚡ PWM 線間スイッチング波形 (U - V)</span><span id="pwmLevelLbl">2-Level</span></div>
+            <canvas id="pwmCanvas" width="600" height="110"></canvas>
+          </div>
+          <div class="scope-box">
+            <div class="scope-title"><span>🔊 出力音声波形 (PCM)</span><span id="srLbl">-- Hz</span></div>
+            <canvas id="audioCanvas" width="600" height="110"></canvas>
+          </div>
         </div>
-        <textarea id="trainYaml" style="min-height:90px;" placeholder="空欄のままにすると内蔵の標準モーター・車両フィルタ設定を使用します"></textarea>
-
-        <div style="margin-top: 12px;">
-          <button type="button" class="btn-secondary" onclick="resetDefaults()">初期サンプルに戻す</button>
-        </div>
-      </details>
+      </div>
     </div>
-
-    <footer>
-      Based on <a href="https://github.com/VvvfGeeks/VVVF-Simulator" target="_blank" rel="noopener noreferrer">VvvfGeeks/VVVF-Simulator</a> (Non-commercial use only)
-    </footer>
   </div>
 
-  <script>
-    let currentBlobUrl = null;
-    let defaultVvvf = "";
-    let defaultBaseFreq = "";
+  <!-- WAV一括書き出し -->
+  <div id="tab-batch" class="tab-pane">
+    <div class="card">
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <select id="batchMode">
+          <option value="train">電車走行音 (TrainSound)</option>
+          <option value="vvvf_line">VVVF単体音：線間電圧</option>
+          <option value="vvvf_phase_current">VVVF単体音：相電流近似</option>
+        </select>
+        <select id="batchSampling">
+          <option value="48000">48,000 Hz（高速）</option>
+          <option value="96000" selected>96,000 Hz（標準）</option>
+          <option value="192000">192,000 Hz（高精細）</option>
+        </select>
+        <button id="genBtn" onclick="generateBatch()">▶ WAVを生成して再生</button>
+      </div>
+      <div id="batchStatus" class="hint">「YAML設定」タブの内容（走行パターン BaseFrequency）を使って一気に1本のWAVを作成します。</div>
+      <div id="batchPlayer" style="display:none; margin-top:14px;">
+        <audio id="batchAudio" controls style="width:100%; margin-bottom:8px;"></audio>
+        <a id="batchDl" style="color:var(--cyan); font-weight:600;" download="vvvf.wav">⬇ WAVをダウンロード</a>
+      </div>
+    </div>
+  </div>
 
-    async function loadDefaults() {
-      try {
-        const res = await fetch("/api/defaults");
-        if (!res.ok) return;
-        const data = await res.json();
-        defaultVvvf = data.vvvfYaml || "";
-        defaultBaseFreq = data.baseFreqYaml || "";
-        document.getElementById("vvvfYaml").value = defaultVvvf;
-        document.getElementById("baseFreqYaml").value = defaultBaseFreq;
-      } catch (e) {
-        console.error(e);
+  <!-- YAML設定 -->
+  <div id="tab-yaml" class="tab-pane">
+    <div class="card">
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <button onclick="applyYamlToRealtime()">✅ 現在のYAMLをリアルタイム運転台に反映</button>
+        <button class="btn-sub" onclick="resetDefaults()">初期サンプルに戻す</button>
+        <span id="yamlMsg" class="hint" style="margin:0;"></span>
+      </div>
+      <div style="display:grid; gap:12px;">
+        <div>
+          <div class="controls-bar" style="justify-content:space-between; margin-bottom:4px;">
+            <b>VVVF設定 (Vvvf YAML)</b>
+            <input type="file" accept=".yaml,.yml" onchange="loadFile(event,'vvvfYaml')" />
+          </div>
+          <textarea id="vvvfYaml"></textarea>
+        </div>
+        <div>
+          <div class="controls-bar" style="justify-content:space-between; margin-bottom:4px;">
+            <b>走行パターン (BaseFrequency YAML ※一括書き出し用)</b>
+            <input type="file" accept=".yaml,.yml" onchange="loadFile(event,'baseFreqYaml')" />
+          </div>
+          <textarea id="baseFreqYaml"></textarea>
+        </div>
+        <div>
+          <div class="controls-bar" style="justify-content:space-between; margin-bottom:4px;">
+            <b>車両音声設定 (TrainAudio YAML ※空欄で標準)</b>
+            <input type="file" accept=".yaml,.yml" onchange="loadFile(event,'trainYaml')" />
+          </div>
+          <textarea id="trainYaml" style="min-height:90px;" placeholder="空欄なら内蔵の標準モーター・車両フィルタ設定を使用します"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Based on <a href="https://github.com/VvvfGeeks/VVVF-Simulator" target="_blank" rel="noopener noreferrer">VvvfGeeks/VVVF-Simulator</a> (Non-commercial use only)
+  </footer>
+</div>
+
+<script>
+const PULSE_NAMES = { 0: "ASYNC", 1: "SYNC", 2: "CHM", 3: "SHE", 4: "HO", 5: "ΔΣ", 255: "NONE" };
+let audioCtx = null, workletNode = null, ws = null;
+let currentNotch = 0, defaultVvvf = "", defaultBaseFreq = "", batchBlobUrl = null;
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+async function loadDefaults() {
+  try {
+    const res = await fetch("/api/defaults");
+    if (!res.ok) return;
+    const d = await res.json();
+    defaultVvvf = d.vvvfYaml || "";
+    defaultBaseFreq = d.baseFreqYaml || "";
+    document.getElementById("vvvfYaml").value = defaultVvvf;
+    document.getElementById("baseFreqYaml").value = defaultBaseFreq;
+  } catch (e) { console.error(e); }
+}
+
+function resetDefaults() {
+  document.getElementById("vvvfYaml").value = defaultVvvf;
+  document.getElementById("baseFreqYaml").value = defaultBaseFreq;
+  document.getElementById("trainYaml").value = "";
+  document.getElementById("yamlMsg").textContent = "初期サンプルに戻しました";
+}
+
+function loadFile(ev, targetId) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById(targetId).value = r.result; };
+  r.readAsText(f, "utf-8");
+}
+
+async function startRealtime() {
+  const statusEl = document.getElementById("rtStatus");
+  try {
+    if (!audioCtx) {
+      audioCtx = new AudioContext();
+      await audioCtx.audioWorklet.addModule("/audio-worklet.js");
+    }
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    if (!workletNode) {
+      workletNode = new AudioWorkletNode(audioCtx, "stream-audio-processor", { outputChannelCount: [2] });
+      workletNode.connect(audioCtx.destination);
+    }
+    workletNode.port.postMessage({ type: "clear" });
+    onVolumeChange();
+
+    const sr = audioCtx.sampleRate;
+    document.getElementById("srLbl").textContent = `${sr} Hz`;
+    const mode = document.getElementById("rtMode").value;
+    const useFilter = document.getElementById("rtFilter").checked;
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const url = `${proto}//${location.host}/ws/realtime?sampleRate=${sr}&mode=${mode}&useFilter=${useFilter}`;
+
+    statusEl.textContent = "サーバーに接続中...";
+    ws = new WebSocket(url);
+    ws.binaryType = "arraybuffer";
+
+    ws.onopen = () => {
+      document.getElementById("rtStartBtn").disabled = true;
+      document.getElementById("rtStopBtn").disabled = false;
+      statusEl.textContent = "接続完了！マスコン（P1〜P4 / B1〜EB）または W/S キーで運転できます。";
+      // 編集中のYAMLがあればすぐ反映
+      const vy = document.getElementById("vvvfYaml").value;
+      const ty = document.getElementById("trainYaml").value;
+      if (vy.trim() || ty.trim()) {
+        ws.send(JSON.stringify({ type: "config", vvvfYaml: vy, trainYaml: ty }));
       }
-    }
+      setNotch(currentNotch);
+    };
 
-    function resetDefaults() {
-      document.getElementById("vvvfYaml").value = defaultVvvf;
-      document.getElementById("baseFreqYaml").value = defaultBaseFreq;
-      document.getElementById("trainYaml").value = "";
-    }
-
-    function loadFile(event, targetId) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { document.getElementById(targetId).value = reader.result; };
-      reader.readAsText(file, "utf-8");
-    }
-
-    document.getElementById("genBtn").addEventListener("click", async () => {
-      const btn = document.getElementById("genBtn");
-      const status = document.getElementById("status");
-      const errEl = document.getElementById("error");
-      const playerWrap = document.getElementById("playerWrap");
-      const audio = document.getElementById("audio");
-      const dl = document.getElementById("downloadLink");
-
-      btn.disabled = true;
-      errEl.textContent = "";
-      status.textContent = "音声を計算中です（数秒〜十数秒かかります）...";
-
-      try {
-        const mode = document.getElementById("mode").value;
-        const payload = {
-          mode,
-          samplingFrequency: parseInt(document.getElementById("sampling").value, 10),
-          vvvfYaml: document.getElementById("vvvfYaml").value,
-          baseFreqYaml: document.getElementById("baseFreqYaml").value,
-          trainYaml: document.getElementById("trainYaml").value
-        };
-
-        const res = await fetch("/api/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-          let msg = `エラー (${res.status})`;
-          try { const j = await res.json(); if (j.error) msg = j.error; } catch {}
-          throw new Error(msg);
-        }
-
-        const blob = await res.blob();
-        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = URL.createObjectURL(blob);
-
-        audio.src = currentBlobUrl;
-        dl.href = currentBlobUrl;
-        dl.download = `vvvf_${mode}.wav`;
-        playerWrap.style.display = "block";
-        status.textContent = "生成完了！";
-        audio.play().catch(() => {});
-      } catch (e) {
-        status.textContent = "";
-        errEl.textContent = e.message;
-      } finally {
-        btn.disabled = false;
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === "string") {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "error" || msg.type === "info") statusEl.textContent = msg.message;
+        return;
       }
+      handleBinaryPacket(ev.data);
+    };
+
+    ws.onclose = () => {
+      document.getElementById("rtStartBtn").disabled = false;
+      document.getElementById("rtStopBtn").disabled = true;
+      statusEl.textContent = "切断しました。再度「運転開始」で再開できます。";
+    };
+    ws.onerror = () => { statusEl.textContent = "WebSocket接続エラーが発生しました。"; };
+  } catch (e) {
+    statusEl.textContent = "起動エラー: " + e.message;
+  }
+}
+
+function stopRealtime() {
+  if (ws) { ws.close(); ws = null; }
+  if (workletNode) workletNode.port.postMessage({ type: "clear" });
+}
+
+function setNotch(n) {
+  currentNotch = Math.max(-5, Math.min(4, n));
+  document.querySelectorAll(".notch-btn").forEach(b => {
+    b.classList.toggle("active", parseInt(b.dataset.notch, 10) === currentNotch);
+  });
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({
+      type: "notch",
+      notch: currentNotch,
+      accelScale: parseFloat(document.getElementById("accelScale").value)
+    }));
+  }
+}
+
+function onAccelChange() {
+  document.getElementById("accelVal").textContent = parseFloat(document.getElementById("accelScale").value).toFixed(1) + "x";
+  setNotch(currentNotch);
+}
+
+function onVolumeChange() {
+  if (workletNode) workletNode.port.postMessage({ type: "gain", value: parseFloat(document.getElementById("volRange").value) });
+}
+
+function sendModeUpdate() {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({
+      type: "mode",
+      mode: document.getElementById("rtMode").value,
+      useFilter: document.getElementById("rtFilter").checked
+    }));
+  }
+}
+
+function sendReset() {
+  setNotch(0);
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "reset" }));
+}
+
+function applyYamlToRealtime() {
+  const msgEl = document.getElementById("yamlMsg");
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    msgEl.textContent = "保存しました（「運転開始」時に自動適用されます）";
+    return;
+  }
+  ws.send(JSON.stringify({
+    type: "config",
+    vvvfYaml: document.getElementById("vvvfYaml").value,
+    trainYaml: document.getElementById("trainYaml").value
+  }));
+  msgEl.textContent = "送信しました！";
+}
+
+function handleBinaryPacket(buf) {
+  const dv = new DataView(buf);
+  const baseFreq = dv.getFloat32(0, true);
+  const ctrlFreq = dv.getFloat32(4, true);
+  const amp = dv.getFloat32(8, true);
+  const carrier = dv.getFloat32(12, true);
+  const pulseType = dv.getUint8(16);
+  const pulseCount = dv.getUint8(17);
+  const flags = dv.getUint8(18);
+  const pwmLevel = dv.getUint8(19);
+  const sampleCount = dv.getInt32(20, true);
+  const previewCount = dv.getInt32(24, true);
+  const cpuMs = dv.getFloat32(28, true);
+
+  const pcm = new Float32Array(sampleCount);
+  for (let i = 0; i < sampleCount; i++) pcm[i] = dv.getInt16(32 + i * 2, true) / 32768.0;
+  if (workletNode) workletNode.port.postMessage({ type: "samples", samples: pcm });
+
+  const pwm = new Int8Array(previewCount);
+  const pOff = 32 + sampleCount * 2;
+  for (let i = 0; i < previewCount; i++) pwm[i] = dv.getInt8(pOff + i);
+
+  // メーター更新
+  const kmh = baseFreq * 1.15;
+  document.getElementById("mSpeed").textContent = kmh.toFixed(1);
+  document.getElementById("speedBar").style.width = Math.min(100, (kmh / 130) * 100) + "%";
+  document.getElementById("mBaseHz").textContent = baseFreq.toFixed(1);
+  document.getElementById("mCtrlHz").textContent = ctrlFreq.toFixed(1);
+  document.getElementById("mMod").textContent = Math.round(amp * 100);
+  document.getElementById("mCarrier").textContent = carrier > 0 ? Math.round(carrier) : "-";
+  document.getElementById("pwmLevelLbl").textContent = `${pwmLevel}-Level`;
+  document.getElementById("lampCpu").textContent = `CPU: ${cpuMs.toFixed(1)} ms`;
+
+  const isBrake = (flags & 1) !== 0;
+  const isFree = (flags & 2) !== 0;
+  const isPowerOff = (flags & 4) !== 0;
+  document.getElementById("lampPower").className = "lamp" + (!isBrake && !isPowerOff ? " on-green" : "");
+  document.getElementById("lampBrake").className = "lamp" + (isBrake && !isPowerOff ? " on-red" : "");
+  document.getElementById("lampCoast").className = "lamp" + (isPowerOff ? " on-amber" : "");
+  document.getElementById("lampFree").className = "lamp" + (isFree ? " on-amber" : "");
+
+  const pName = PULSE_NAMES[pulseType] || "UNK";
+  const pStr = pulseType === 0 ? "ASYNC" : (pulseType === 255 ? "OFF" : `${pName} ${pulseCount}P`);
+  document.getElementById("lampPulse").textContent = `MODE: ${pStr}`;
+
+  drawWave("pwmCanvas", pwm, pwmLevel === 3 ? 2 : 1, "#38bdf8", true);
+  drawWave("audioCanvas", pcm.subarray(0, 256), 1, "#4ade80", false);
+}
+
+function drawWave(canvasId, arr, maxAmp, color, stepMode) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height, mid = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#1e293b";
+  ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+
+  if (!arr || arr.length === 0) return;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const dx = w / (arr.length - 1);
+  for (let i = 0; i < arr.length; i++) {
+    const x = i * dx;
+    const y = mid - (arr[i] / maxAmp) * (h * 0.4);
+    if (i === 0) ctx.moveTo(x, y);
+    else if (stepMode) { ctx.lineTo(x, ctx._lastY ?? y); ctx.lineTo(x, y); }
+    else ctx.lineTo(x, y);
+    ctx._lastY = y;
+  }
+  ctx.stroke();
+}
+
+// キーボード操作（テキストエリア入力中は無効）
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+  if (e.key === "w" || e.key === "W" || e.key === "ArrowUp") { e.preventDefault(); setNotch(currentNotch + 1); }
+  else if (e.key === "s" || e.key === "S" || e.key === "ArrowDown") { e.preventDefault(); setNotch(currentNotch - 1); }
+  else if (e.key === " " || e.key === "n" || e.key === "N") { e.preventDefault(); setNotch(0); }
+  else if (e.key === "e" || e.key === "E") { e.preventDefault(); setNotch(-5); }
+});
+
+// WAV一括書き出し
+async function generateBatch() {
+  const btn = document.getElementById("genBtn");
+  const st = document.getElementById("batchStatus");
+  btn.disabled = true;
+  st.textContent = "音声を計算中です（数秒〜十数秒）...";
+  try {
+    const mode = document.getElementById("batchMode").value;
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode,
+        samplingFrequency: parseInt(document.getElementById("batchSampling").value, 10),
+        vvvfYaml: document.getElementById("vvvfYaml").value,
+        baseFreqYaml: document.getElementById("baseFreqYaml").value,
+        trainYaml: document.getElementById("trainYaml").value
+      })
     });
+    if (!res.ok) {
+      let msg = `エラー (${res.status})`;
+      try { const j = await res.json(); if (j.error) msg = j.error; } catch {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    if (batchBlobUrl) URL.revokeObjectURL(batchBlobUrl);
+    batchBlobUrl = URL.createObjectURL(blob);
+    const audio = document.getElementById("batchAudio");
+    const dl = document.getElementById("batchDl");
+    audio.src = batchBlobUrl;
+    dl.href = batchBlobUrl;
+    dl.download = `vvvf_${mode}.wav`;
+    document.getElementById("batchPlayer").style.display = "block";
+    st.textContent = "生成完了！";
+    audio.play().catch(() => {});
+  } catch (e) {
+    st.textContent = "エラー: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
 
-    loadDefaults();
-  </script>
+loadDefaults();
+</script>
 </body>
 </html>
