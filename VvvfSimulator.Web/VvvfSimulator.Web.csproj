@@ -21,7 +21,6 @@
 		<Compile Include="../VvvfSimulator/Data/TrainAudio/*.cs" />
 		<Compile Include="../VvvfSimulator/Data/Vvvf/*.cs" />
 		<Compile Include="../VvvfSimulator/Generation/GenerateBasic.cs" />
-		<Compile Include="../VvvfSimulator/Generation/Audio/TrainSound/AudioResourceManager.cs" />
 	</ItemGroup>
 
 	<ItemGroup>
